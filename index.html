@@ -100,11 +100,17 @@ body {
 (function(){
   const origFetch = window.fetch.bind(window);
   const cache = {};
+  const PARTS = {'index.wasm': 11, 'index.pck': 6};
   async function loadPacked(name){
     if(!cache[name]){
       cache[name] = (async () => {
-        const res = await origFetch(name + '.gz.b64');
-        const b64 = (await res.text()).trim();
+        const count = PARTS[name];
+        const texts = await Promise.all(Array.from({length: count}, async (_, i) => {
+          const res = await origFetch(name + '.gz.b64.part' + String(i).padStart(2, '0'));
+          if(!res.ok) throw new Error('加载失败: ' + name + ' part' + i);
+          return (await res.text()).trim();
+        }));
+        const b64 = texts.join('');
         const bin = atob(b64);
         const bytes = new Uint8Array(bin.length);
         for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
@@ -128,7 +134,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1250400,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4343312,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
